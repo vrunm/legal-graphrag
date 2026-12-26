@@ -1,0 +1,10 @@
+{
+  "Uncapped Liability":         {"when": "found",   "level": "high",   "note": "Some liability may be unlimited. Check which claims fall outside the cap."},
+  "Cap On Liability":           {"when": "missing", "level": "high",   "note": "No liability cap was detected. Read the contract to confirm."},
+  "Renewal Term":               {"when": "found",   "level": "review", "note": "May renew automatically. Diary the notice deadline."},
+  "Termination For Convenience":{"when": "found",   "level": "review", "note": "A party may be able to exit without cause. Check who, and on what notice."},
+  "Anti-Assignment":            {"when": "found",   "level": "review", "note": "Assignment may need consent. Matters for mergers and restructures."},
+  "Non-Compete":                {"when": "found",   "level": "review", "note": "Restricts competition. Check scope, territory and duration."},
+  "Ip Ownership Assignment":    {"when": "found",   "level": "high",   "note": "IP may transfer between parties. Check what moves and to whom."},
+  "Governing Law":              {"when": "missing", "level": "review", "note": "No governing-law clause was detected."}
+}

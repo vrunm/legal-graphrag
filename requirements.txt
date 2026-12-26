@@ -1,0 +1,6 @@
+streamlit==1.69.0
+scikit-learn==1.9.1
+numpy==2.4.6
+joblib==1.5.3
+pypdf==7.4.2
+anthropic==2.25.0

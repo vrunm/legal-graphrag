@@ -1,0 +1,22 @@
+{
+ "2500 characters, plain search": {
+  "found_when_links_matter": "12/18",
+  "found_otherwise": "6/9",
+  "average_characters": 2260
+ },
+ "2500 characters, with links": {
+  "found_when_links_matter": "12/18",
+  "found_otherwise": "4/9",
+  "average_characters": 2320
+ },
+ "5000 characters, plain search": {
+  "found_when_links_matter": "14/18",
+  "found_otherwise": "6/9",
+  "average_characters": 4404
+ },
+ "5000 characters, with links": {
+  "found_when_links_matter": "14/18",
+  "found_otherwise": "6/9",
+  "average_characters": 4600
+ }
+}

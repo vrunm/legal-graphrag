@@ -1,0 +1,77 @@
+{
+ "test_contracts": 102,
+ "clauses": [
+  {
+   "clause": "Uncapped Liability",
+   "contracts": 13,
+   "span_recall": 81,
+   "precision": 45,
+   "presence_precision": 52,
+   "presence_recall": 100
+  },
+  {
+   "clause": "Cap On Liability",
+   "contracts": 44,
+   "span_recall": 73,
+   "precision": 80,
+   "presence_precision": 93,
+   "presence_recall": 91
+  },
+  {
+   "clause": "Renewal Term",
+   "contracts": 26,
+   "span_recall": 87,
+   "precision": 75,
+   "presence_precision": 89,
+   "presence_recall": 96
+  },
+  {
+   "clause": "Termination For Convenience",
+   "contracts": 29,
+   "span_recall": 61,
+   "precision": 52,
+   "presence_precision": 66,
+   "presence_recall": 72
+  },
+  {
+   "clause": "Anti-Assignment",
+   "contracts": 72,
+   "span_recall": 74,
+   "precision": 72,
+   "presence_precision": 97,
+   "presence_recall": 92
+  },
+  {
+   "clause": "Non-Compete",
+   "contracts": 23,
+   "span_recall": 83,
+   "precision": 51,
+   "presence_precision": 72,
+   "presence_recall": 91
+  },
+  {
+   "clause": "Ip Ownership Assignment",
+   "contracts": 23,
+   "span_recall": 52,
+   "precision": 53,
+   "presence_precision": 73,
+   "presence_recall": 83
+  },
+  {
+   "clause": "Governing Law",
+   "contracts": 83,
+   "span_recall": 92,
+   "precision": 92,
+   "presence_precision": 100,
+   "presence_recall": 94
+  }
+ ],
+ "graph": {
+  "contracts_with_3_or_more_sections": 85,
+  "references": {
+   "resolved": 2081,
+   "unresolved": 296,
+   "external": 67
+  }
+ }
+}
