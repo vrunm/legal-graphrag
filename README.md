@@ -1,35 +1,91 @@
 # Legal GraphRAG
 
-A Streamlit app for a first pass over commercial contracts: find key clauses, compare them across documents,
-and retrieve passages by following the links inside a contract.
+**Contract intelligence for first-pass review: portfolio comparison, clause analysis and source-checked answers.**
 
-**It is not legal advice.** It misses clauses and over-flags others.
+[![CI](https://github.com/vrunm/legal-graphrag/actions/workflows/ci.yml/badge.svg)](https://github.com/vrunm/legal-graphrag/actions/workflows/ci.yml)
 
-## What it does
+Legal GraphRAG gives legal and commercial teams one workspace to triage a set of contracts, inspect the language
+behind each flag, record a decision and trace what a clause depends on. Clause detection and search run inside the
+app, with no external model. Written answers from Claude are optional and opt-in.
 
-| Tab | What you get |
+It supports a lawyer's review and does not replace it. **It is not legal advice.** It misses clauses and
+over-flags others.
+
+![Portfolio view comparing six sample contracts](docs/images/portfolio.png)
+
+## Capabilities
+
+### Portfolio analysis
+See every contract side by side, with high-priority flags and items to review counted across the set. Filter by file
+name and export to CSV. Found in the **Portfolio** tab.
+
+### Clause review
+Read highlighted passages next to their findings, mark each one accepted or dismissed, add reviewer notes and
+export the review. Found in the **Review** tab.
+
+![Review view with a highlighted passage and findings](docs/images/review.png)
+
+### Source-checked answers
+Ask a question and get the relevant passages. With an API key configured, Claude can write an answer from them,
+and each quoted source is compared with the contract text. A matching quotation does not make the conclusion
+correct. Found in the **Ask** tab.
+
+### Reference tracing
+Follow numbered sections, cross-references and defined terms into and out of any passage. Found in the **Graph**
+tab.
+
+![Graph view showing a cross-reference between two sections](docs/images/graph.png)
+
+### Coverage and playbook
+Eight clause types: uncapped liability, cap on liability, renewal term, termination for convenience,
+anti-assignment, non-compete, IP ownership assignment and governing law. Flag levels and reviewer guidance are
+set in [`playbook.json`](playbook.json), so you can adapt them to your own positions.
+
+## Review workflow
+
+1. **Load** PDF or text contracts, or the six samples.
+2. **Triage** the portfolio by flags.
+3. **Review** each finding against the highlighted language.
+4. **Investigate** with questions and reference tracing.
+5. **Export** the portfolio, and each contract's review, as CSV. Decisions are not saved after the session ends.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    A[PDF or text contract] --> B[Text extraction]
+    B --> C[Clause classifiers]
+    C --> D[Playbook flags]
+    D --> E[Portfolio and Review]
+    B --> F[Contract graph]
+    F --> G[Passage search]
+    F --> J[Graph view]
+    G --> H[Ask]
+    H -. opt-in .-> I[Claude API]
+```
+
+| Component | Approach |
 |---|---|
-| Portfolio | One row per contract, one column per clause, with CSV export |
-| Review | Highlighted passages, accept or dismiss each finding, notes, CSV export |
-| Ask | Passages for your question, plus the sections and definitions they refer to |
-| Graph | The links into and out of one passage |
-| Accuracy and limits | Measured scores |
+| Clause finder | TF-IDF and logistic regression, one classifier per clause, trained on 408 CUAD contracts |
+| Contract graph | Text rules for numbered sections, cross-references and defined terms. No model or database |
+| Retrieval | TF-IDF search within a fixed text budget, with optional link following |
+| Written answers | Claude (`claude-opus-5-6`) answers from the retrieved passages, with citations |
 
-Clause types: uncapped liability, cap on liability, renewal term, termination for convenience, anti-assignment,
-non-compete, IP ownership assignment and governing law. What gets flagged is set in `playbook.json`.
+## Data handling
 
-## How it works
+| Topic | Behaviour |
+|---|---|
+| Storage | Held in the app server's memory for your session. The app does not write them to disk or share them between visitors |
+| Processing | Uploads are processed by whichever computer hosts the app |
+| External calls | Passages and your question go to Anthropic only after you tick the consent box and choose Answer |
+| Retention | The model used requires 30-day data retention by Anthropic |
+| Fallback | A declined request may be retried on another Claude model |
+| Exports | CSV cells that a spreadsheet would run as a formula are neutralised |
 
-1. **Clause finder:** TF-IDF and logistic regression, one classifier per clause, trained on 408 CUAD contracts.
-2. **Graph:** text rules find numbered sections, cross-references and defined terms. No model or database.
-3. **Retrieval:** TF-IDF search within a fixed text budget, with an optional switch to follow links.
-4. **Written answers (optional):** Claude answers from the retrieved passages. Each quoted source is checked
-   against the contract. A correct quotation does not make the conclusion correct.
+**Do not upload confidential contracts to a public deployment.** The app has no sign-in, roles, audit log,
+permanent storage or security certification.
 
-## Run it
-
-**Streamlit Community Cloud:** sign in at [share.streamlit.io](https://share.streamlit.io) with GitHub,
-create an app from this repository, choose `streamlit_app.py` and Python 3.12.
+## Deployment
 
 **Locally:**
 
@@ -38,14 +94,15 @@ pip install -r requirements.txt
 streamlit run streamlit_app.py --server.address 127.0.0.1
 ```
 
+**Streamlit Community Cloud:** sign in at [share.streamlit.io](https://share.streamlit.io) with GitHub,
+create an app from this repository, choose `streamlit_app.py` and Python 3.12.
+
 To turn on written answers, set `ANTHROPIC_API_KEY` (on Streamlit Cloud, in the app's Secrets).
 **Anyone who can open a deployed app with your key can spend it**, so keep such an app private.
-The model used, `claude-opus-5-6`, requires 30-day data retention. A declined request may be retried
-on another Claude model.
 
-## Results
+## Measured performance
 
-Scored on 102 CUAD contracts not used in training. Percentages.
+Scored on 102 CUAD contracts not used in training. Percentages. The app shows these scores in its **Accuracy and limits** tab.
 
 | Clause | Contracts with it | Span recall | Precision | Presence precision | Presence recall |
 |---|---|---|---|---|---|
@@ -64,7 +121,7 @@ Span recall is the share of lawyer-marked passages highlighted. A highlight coun
 contract's own sections, 2,081 resolved and 296 did not (88% resolved). 67 were treated as pointing elsewhere.
 Whether the resolved links are correct has not been checked by hand.
 
-### Does the graph help? Not in this test
+### Graph-assisted retrieval: no measured gain
 
 Needed passages found on 18 questions about the sample contracts, with the same text budget (`python evaluate.py`):
 
@@ -79,15 +136,14 @@ The counts are passages needed, not questions. Linked text takes room that other
 So plain search is the default and the graph is mainly a way to browse a contract. The question set is small,
 written by the AI assistant that built the app after it had seen the parser's output, and not lawyer-checked.
 
-## Limits
+## Scope and limitations
 
 - English only, trained on mostly US contracts. Indian and European contracts and PDF input are unmeasured.
 - Scanned PDFs need OCR first.
-- Not an enterprise platform: no sign-in, roles, audit log, permanent storage, Word add-in, security
-  certification or lawyer-reviewed rules.
-- A hosted app processes uploads on the host's servers. Do not upload confidential contracts to a public one.
+- It does not judge whether a clause is lawful or enforceable.
+- There is no Word add-in, and the playbook rules have not been reviewed by a lawyer.
 
-## Develop
+## Development
 
 ```bash
 python train.py path/to/cuad/data   # retrain; data from github.com/TheAtticusProject/cuad (data.zip)
