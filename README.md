@@ -11,6 +11,8 @@ app, with no external model. Written answers from Claude are optional and opt-in
 It supports a lawyer's review and does not replace it. **It is not legal advice.** It misses clauses and
 over-flags others.
 
+**[Open the live app](https://legal-graphrag-fjtad4tfdwruyikmyze7j5.streamlit.app/)**. Try it with the sample contracts, and do not upload confidential ones.
+
 ![Portfolio view comparing six sample contracts](docs/images/portfolio.png)
 
 ## Capabilities
