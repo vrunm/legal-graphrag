@@ -44,36 +44,35 @@ anti-assignment, non-compete, IP ownership assignment and governing law. Flag le
 set in [`playbook.json`](playbook.json), so you can adapt them to your own positions.
 
 ### Work across contracts
-- **Table:** one row per contract, one column per question, with preset sets for due diligence, commercial terms
-  and disputes, or your own. Without an API key a cell is the closest passage by shared words, not an answer.
-- **Ask:** search one contract or all of them.
-- **Report:** a Word due diligence report with findings, reviewer decisions, dates, amounts and periods.
+
+**Review table.** One row per contract and one column per question. Start from a preset set (due diligence,
+commercial terms or disputes) or write your own, up to eight columns, and export to CSV. Without an API key a cell
+is the passage that shares the most words with the question, not an answer. With a key it is a written answer,
+marked `✓` when every quotation matches the contract. Found in the **Table** tab.
+
+**Questions across contracts.** Turn on *Search all contracts* in the **Ask** tab. Each passage is labelled with its
+contract and section.
+
+**Due diligence report.** A Word report on every loaded contract: dates, amounts and periods matched by pattern, the
+result for each clause type, up to three flagged passages, and reviewer decisions and notes. Found in the
+**Portfolio** tab.
 
 ### Compare and redline
-Compare two versions word by word and download the result as Word tracked changes. Replace a flagged passage, or
-add a missing clause, using the sample wording in `playbook.json`. **That wording is generic and no lawyer has
-reviewed it.** The Word file is rebuilt from plain text, so the original formatting is lost.
+
+**Version comparison.** Pick an original and a revised contract in the **Compare** tab. Changes are shown word by
+word (line by line for very long documents) and download as Word tracked changes.
 
 ![Compare view showing a changed fee in a sample contract and an edited copy of it](docs/images/compare.png)
 
+**Playbook redline.** Replace a flagged passage with the sample wording in `playbook.json`, editing it first if you
+like, or add wording when no liability cap or governing-law clause is detected. **That wording is generic and no
+lawyer has reviewed it.** Word files are rebuilt from plain text, so the original formatting is lost.
+
 ### Summarise, draft and translate
-With an API key, Claude can work on the whole of one contract. Citations are checked against the text. The output
-can be wrong, including translations.
 
-## Compared with Harvey
-
-[Harvey](https://www.harvey.ai) is a commercial legal AI platform. This project covers a small part of the same
-ground and has not been tested against it.
-
-| Harvey area | Here |
-|---|---|
-| Assistant (ask, summarise, draft) | Ask and Draft tabs. Written output needs your own API key |
-| Vault and review tables | Table tab, for the contracts loaded in your session. Nothing is stored |
-| Workflow agents and Agent Builder | Preset and editable question sets only. No agents |
-| Playbooks and redlines | Eight fixed rules with sample wording, exported as tracked changes |
-| Word add-in | None. Word files can be uploaded and downloaded |
-| Legal research sources (case law, statutes, filings) | None |
-| Document system integrations, sharing, sign-in, audit log | None |
+With an API key, the **Draft** tab sends the whole of one contract to Claude to summarise it, draft a clause in its
+style, write an issues memo or translate it. You can change the instruction. Quotations are checked against the
+text and the result downloads as a Word file. It can be wrong, including translations.
 
 ## Review workflow
 
