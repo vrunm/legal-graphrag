@@ -43,9 +43,39 @@ Eight clause types: uncapped liability, cap on liability, renewal term, terminat
 anti-assignment, non-compete, IP ownership assignment and governing law. Flag levels and reviewer guidance are
 set in [`playbook.json`](playbook.json), so you can adapt them to your own positions.
 
+### Work across contracts
+- **Table:** one row per contract, one column per question, with preset sets for due diligence, commercial terms
+  and disputes, or your own. Without an API key a cell is the closest passage by shared words, not an answer.
+- **Ask:** search one contract or all of them.
+- **Report:** a Word due diligence report with findings, reviewer decisions, dates, amounts and periods.
+
+### Compare and redline
+Compare two versions word by word and download the result as Word tracked changes. Replace a flagged passage, or
+add a missing clause, using the sample wording in `playbook.json`. **That wording is generic and no lawyer has
+reviewed it.**
+
+### Summarise, draft and translate
+With an API key, Claude can work on the whole of one contract. Citations are checked against the text. The output
+can be wrong, including translations.
+
+## Compared with Harvey
+
+[Harvey](https://www.harvey.ai) is a commercial legal AI platform. This project covers a small part of the same
+ground and has not been tested against it.
+
+| Harvey area | Here |
+|---|---|
+| Assistant (ask, summarise, draft) | Ask and Draft tabs. Written output needs your own API key |
+| Vault and review tables | Table tab, for the contracts loaded in your session. Nothing is stored |
+| Workflow agents and Agent Builder | Preset and editable question sets only. No agents |
+| Playbooks and redlines | Eight fixed rules with sample wording, exported as tracked changes |
+| Word add-in | None. Word files can be uploaded and downloaded |
+| Legal research sources (case law, statutes, filings) | None |
+| Document system integrations, sharing, sign-in, audit log | None |
+
 ## Review workflow
 
-1. **Load** PDF or text contracts, or the six samples.
+1. **Load** PDF, Word or text contracts, or the six samples.
 2. **Triage** the portfolio by flags.
 3. **Review** each finding against the highlighted language.
 4. **Investigate** with questions and reference tracing.
@@ -55,7 +85,7 @@ set in [`playbook.json`](playbook.json), so you can adapt them to your own posit
 
 ```mermaid
 flowchart LR
-    A[PDF or text contract] --> B[Text extraction]
+    A[PDF, Word or text contract] --> B[Text extraction]
     B --> C[Clause classifiers]
     C --> D[Playbook flags]
     D --> E[Portfolio and Review]
@@ -79,7 +109,7 @@ flowchart LR
 |---|---|
 | Storage | Held in the app server's memory for your session. The app does not write them to disk or share them between visitors |
 | Processing | Uploads are processed by whichever computer hosts the app |
-| External calls | Passages and your question go to Anthropic only after you tick the consent box and choose Answer |
+| External calls | Nothing goes to Anthropic until you tick a consent box and choose the action. Ask and Table send matching passages and your question. Draft sends the whole current contract |
 | Retention | The model used requires 30-day data retention by Anthropic |
 | Fallback | A declined request may be retried on another Claude model |
 | Exports | CSV cells that a spreadsheet would run as a formula are neutralised |
@@ -143,7 +173,9 @@ written by the AI assistant that built the app after it had seen the parser's ou
 - English only, trained on mostly US contracts. Indian and European contracts and PDF input are unmeasured.
 - Scanned PDFs need OCR first.
 - It does not judge whether a clause is lawful or enforceable.
-- There is no Word add-in, and the playbook rules have not been reviewed by a lawyer.
+- The playbook rules and sample wording have not been reviewed by a lawyer.
+- Table, comparison, drafting and report output are unmeasured. The accuracy figures above cover clause finding only.
+- Word uploads lose automatic list numbering, headers, footers and footnotes, which can hide section references.
 
 ## Development
 

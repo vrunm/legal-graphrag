@@ -5,7 +5,7 @@ import os
 
 import streamlit as st
 
-from legal_graphrag import clauses, documents, graph, llm
+from legal_graphrag import clauses, documents, graph, llm, workspace
 
 st.set_page_config(page_title="Legal GraphRAG", page_icon="⚖️", layout="wide")
 
@@ -62,6 +62,27 @@ def api_key_available():
         return False
 
 
+def show_answer(result):
+    for part in result["parts"]:
+        st.text(part["text"])
+        for c in part["citations"]:
+            mark = "✓ matches the contract" if c["verified"] else "✗ does not match the contract"
+            with st.expander(f"Source {c['source']} ({mark})"):
+                st.text(c["quote"])
+        if not part["citations"]:
+            st.caption("No source given")
+    if result["truncated"]:
+        st.warning("The answer was cut off.")
+
+
+def consent(what, key):
+    """True once a key is configured and the user agrees to send `what` to Anthropic."""
+    if not api_key_available():
+        st.caption("Written answers are off: no `ANTHROPIC_API_KEY` is configured.")
+        return False
+    return st.checkbox(f"Send {what} to Anthropic's API (30-day retention applies)", key=key)
+
+
 st.session_state.setdefault("docs", {})
 docs = st.session_state.docs
 
@@ -69,7 +90,7 @@ with st.sidebar:
     st.title("⚖️ Legal GraphRAG")
     st.session_state.setdefault("uploader", 0)
     st.session_state.setdefault("seen", set())
-    uploads = st.file_uploader("Add contracts", type=["pdf", "txt"], accept_multiple_files=True,
+    uploads = st.file_uploader("Add contracts", type=["pdf", "docx", "txt"], accept_multiple_files=True,
                                key=f"files-{st.session_state.uploader}")
     for f in uploads or []:
         if f.file_id in st.session_state.seen:
@@ -87,6 +108,8 @@ with st.sidebar:
             add(path.name, path.read_text())
     if docs and st.button("Remove all contracts", width="stretch"):
         docs.clear()
+        for key in ("table", "compare", "draft"):
+            st.session_state.pop(key, None)
         for key in [k for k in st.session_state if str(k).startswith(("s-", "n-"))]:
             del st.session_state[key]
         st.session_state.uploader += 1
@@ -105,8 +128,8 @@ if not docs:
     st.stop()
 
 doc = docs[current]
-portfolio, review_tab, ask_tab, graph_tab, accuracy = st.tabs(
-    ["Portfolio", "Review", "Ask", "Graph", "Accuracy and limits"])
+portfolio, review_tab, ask_tab, table_tab, compare_tab, draft_tab, graph_tab, accuracy = st.tabs(
+    ["Portfolio", "Review", "Ask", "Table", "Compare", "Draft", "Graph", "Accuracy and limits"])
 
 with portfolio:
     rows = []
@@ -127,6 +150,7 @@ with portfolio:
     shown = [r for r in rows if query.lower() in r["Contract"].lower()]
     st.dataframe(shown, hide_index=True, width="stretch")
     st.download_button("Export CSV", documents.to_csv(shown), "portfolio.csv", "text/csv")
+    st.download_button("Due diligence report (Word)", lambda: workspace.report_docx(docs), "review-report.docx")
 
 with review_tab:
     left, right = st.columns([3, 2], gap="large")
@@ -168,37 +192,128 @@ with review_tab:
 with ask_tab:
     st.write("Finds passages for your question. You can also follow cross-references and defined terms from them.")
     question = st.text_input("Question", placeholder="Is liability capped, and what are the exceptions?")
-    follow = st.toggle("Follow graph links", value=False,
+    everywhere = st.toggle("Search all contracts", value=False)
+    follow = st.toggle("Follow graph links", value=False, disabled=everywhere,
                        help="Adds linked sections and definitions. In our small test this did not beat plain search.")
     if question:
-        g = get_graph(doc)
-        hits = graph.retrieve(g, question, follow_links=follow)
+        if everywhere:
+            graphs = {name: get_graph(d) for name, d in docs.items()}
+            hits = [(name, i, "found by search") for name, i in workspace.search(graphs, question)]
+        else:
+            graphs = {current: get_graph(doc)}
+            hits = [(current, i, why) for i, why in graph.retrieve(graphs[current], question, follow_links=follow)]
         if not hits:
             st.info("No passage shares words with that question. Try the contract's own wording.")
-        elif not api_key_available():
-            st.caption("Written answers are off: no `ANTHROPIC_API_KEY` is configured.")
-        elif st.checkbox("Send these passages to Anthropic's API for a written answer (30-day retention applies)"):
+        elif consent("these passages and your question", "ok-ask"):
             if st.button("Answer", type="primary"):
                 try:
                     with st.spinner("Writing…"):
-                        result = llm.ask(question, g, hits)
-                    for part in result["parts"]:
-                        st.text(part["text"])
-                        if not part["citations"]:
-                            st.caption("No source given")
-                        for c in part["citations"]:
-                            mark = "✓ matches the contract" if c["verified"] else "✗ does not match the contract"
-                            with st.expander(f"Source ({mark})"):
-                                st.text(c["quote"])
-                    if result["truncated"]:
-                        st.warning("The answer was cut off.")
+                        show_answer(llm.ask_sources(question, [(n, graphs[n], i) for n, i, _ in hits]))
                 except llm.AnswerError as e:
                     st.error(str(e))
-        for i, why in hits:
+        for name, i, why in hits:
+            g = graphs[name]
             number = g.section_of[i]
             with st.container(border=True):
-                st.text((f"Section {number} · " if number else "") + why)  # plain text: may quote the contract
-                st.text(g.passage(i))
+                st.text(" · ".join(filter(None, [name if everywhere else "", number and f"Section {number}", why])))
+                st.text(g.passage(i))  # plain text: may quote the contract
+
+with table_tab:
+    st.write("One row per contract and one column per question. Without an API key, each cell is the passage that "
+             "best matches the words of the question. It may not answer it.")
+    workflow = st.selectbox("Workflow", list(workspace.WORKFLOWS))
+    columns = st.text_area("Columns, one per line (up to 8)", "\n".join(workspace.WORKFLOWS[workflow]),
+                           key=f"columns-{workflow}")
+    columns = list(dict.fromkeys(c.strip() for c in columns.splitlines() if c.strip()))[:8]
+    written = consent(f"matching passages, one request for each of {len(docs) * len(columns)} cells,", "ok-table")
+    if st.button("Build table", type="primary") and columns:
+        rows = []
+        try:
+            with st.spinner("Reading the contracts…"):
+                for name, d in docs.items():
+                    g = get_graph(d)
+                    row = {"Contract": name}
+                    for column in columns:
+                        hits = graph.retrieve(g, column, follow_links=False)
+                        if written and hits:
+                            parts = llm.ask(column, g, hits)["parts"]
+                            cites = [c["verified"] for p in parts for c in p["citations"]]
+                            mark = "✓" if cites and all(cites) else "check"
+                            row[column] = f"[{mark}] " + "".join(p["text"] for p in parts)
+                        else:
+                            row[column] = workspace.top_passage(g, column)
+                    rows.append(row)
+            st.session_state.table = rows
+        except llm.AnswerError as e:
+            st.error(str(e))
+    if rows := st.session_state.get("table"):
+        st.dataframe(rows, hide_index=True, width="stretch")
+        st.download_button("Export table (CSV)", documents.to_csv(rows), "table.csv", "text/csv")
+
+with compare_tab:
+    st.subheader("Compare two versions")
+    if len(docs) < 2:
+        st.info("Load at least two contracts to compare them.")
+    else:
+        one, two = st.columns(2)
+        old = one.selectbox("Original", list(docs), key="old")
+        new = two.selectbox("Revised", list(docs), index=1, key="new")
+        if st.button("Compare", type="primary"):
+            st.session_state.compare = (old, new, workspace.diff(docs[old]["text"], docs[new]["text"]))
+        if st.session_state.get("compare", ("", ""))[:2] == (old, new):
+            pieces = st.session_state.compare[2]
+            st.caption(f"{sum(a != b for a, b in pieces)} changes")
+            st.download_button("Download redline (Word)", lambda: workspace.redline_docx(pieces), "comparison.docx")
+            with st.container(height=420, border=True):
+                st.html(workspace.redline_html(pieces))
+    st.subheader("Playbook redline")
+    st.write("Swap a flagged passage for the playbook's sample wording, or add wording for a clause that was not "
+             "detected. **The wording is a generic sample that no lawyer has reviewed.** Read each passage first: "
+             "the clause finder is often wrong.")
+    options = {}
+    for f in doc["findings"]:
+        if f["spans"]:
+            for n, (a, b) in enumerate(f["spans"], 1):
+                options[f"Replace {TITLE[f['clause']]}, passage {n}"] = ((a, b), f["clause"])
+        else:
+            end = len(doc["text"])
+            options[f"Add {TITLE[f['clause']]}"] = ((end, end), f["clause"])
+    chosen = st.multiselect("Edits", list(options), key=f"edits-{current}")
+    edits = {}
+    for label in chosen:
+        span, clause = options[label]
+        wording = st.text_area(label, clauses.RULES[clause]["preferred"], key=f"wording-{current}-{label}")
+        if span[0] == span[1]:
+            wording = edits.get(span, "") + "\n\n" + wording
+        edits[span] = wording
+        if span[0] != span[1]:
+            with st.expander("Current wording"):
+                st.text(doc["text"][span[0]:span[1]])
+    if edits:
+        pieces = workspace.apply_edits(doc["text"], edits)
+        st.download_button("Download tracked changes (Word)", lambda: workspace.redline_docx(pieces), "redline.docx")
+
+with draft_tab:
+    st.write("Summarise, draft or translate with Claude. The whole of the current contract is sent, not just passages.")
+    tasks = {
+        "Summarise": "Summarise this contract: parties, purpose, term, payment, termination, liability and risks.",
+        "Draft a clause": "Draft a mutual confidentiality clause that fits the style and defined terms of this contract.",
+        "Draft an issues memo": "Draft a short memo listing the issues in this contract that a reviewer should raise.",
+        "Translate": "Translate this contract into Hindi.",
+    }
+    task = st.selectbox("Task", list(tasks))
+    instruction = st.text_area("Instruction", tasks[task], key=f"task-{task}")
+    if consent(f"all of {current} and your instruction", f"ok-draft-{current}") and st.button("Write", type="primary"):
+        try:
+            with st.spinner("Writing…"):
+                st.session_state.draft = (current, llm.write(instruction, [(current, doc["text"])]))
+        except llm.AnswerError as e:
+            st.error(str(e))
+    if st.session_state.get("draft", ("",))[0] == current:
+        result = st.session_state.draft[1]
+        show_answer(result)
+        written_text = "".join(p["text"] for p in result["parts"])
+        st.download_button("Download (Word)", lambda: workspace.text_docx("Draft", written_text), "draft.docx")
 
 with graph_tab:
     g = get_graph(doc)

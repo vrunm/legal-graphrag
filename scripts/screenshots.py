@@ -48,6 +48,31 @@ with sync_playwright() as p:
     page.get_by_label("Question").fill("How can either party terminate, and on what notice?")
     page.get_by_label("Question").press("Enter")
     check(page, "3-ask")
+    page.get_by_role("tab", name="Table").click()
+    page.get_by_role("button", name="Build table").click()
+    page.get_by_role("button", name="Export table (CSV)").wait_for(timeout=90000)
+    check(page, "3b-table")
+    page.get_by_role("tab", name="Compare").click()
+    page.get_by_role("button", name="Compare", exact=True).click()
+    page.get_by_role("button", name="Download redline (Word)").wait_for(timeout=90000)
+    check(page, "3c-compare")
+    for name, button in (("comparison", "Download redline (Word)"), ("playbook", None), ("report", None)):
+        if name == "playbook":
+            page.get_by_role("combobox", name="Edits").press("ArrowDown")
+            page.get_by_role("option").first.click()
+            page.keyboard.press("Escape")
+            settle(page)
+            button = "Download tracked changes (Word)"
+        if name == "report":
+            page.get_by_role("tab", name="Portfolio").click()
+            button = "Due diligence report (Word)"
+        with page.expect_download() as download:
+            page.get_by_role("button", name=button).click()
+        download.value.save_as(OUT / f"{name}.docx")
+        assert (OUT / f"{name}.docx").read_bytes().startswith(b"PK"), name
+        settle(page)
+    page.get_by_role("tab", name="Draft").click()
+    check(page, "3d-draft")
     page.get_by_role("tab", name="Graph").click()
     check(page, "4-graph")
     page.get_by_role("tab", name="Accuracy and limits").click()
