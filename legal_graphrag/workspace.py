@@ -50,6 +50,15 @@ def diff(old, new):
             for _, i, j, k, l in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes()]
 
 
+def add_edit(edits, span, wording):
+    """Two clauses can flag the same passage, and additions share the end of the text: keep both wordings."""
+    if span in edits:
+        wording = edits[span] + "\n\n" + wording
+    elif span[0] == span[1]:
+        wording = "\n\n" + wording
+    edits[span] = wording
+
+
 def apply_edits(text, edits):
     """Redline pieces for {(start, end): replacement}. An empty span inserts. Overlapping edits are both kept."""
     pieces, at = [], 0

@@ -32,10 +32,11 @@ def ask_sources(question, sources, client=None):
 
 def write(instruction, contracts, client=None):
     """Summarise, draft or translate. The whole of each contract in [(name, text)] is sent."""
-    return _send(instruction, [(name, text, name, 0) for name, text in contracts], WRITE_SYSTEM, client)
+    return _send(instruction, [(name, text, name, 0) for name, text in contracts], WRITE_SYSTEM, client,
+                 max_tokens=64000)  # a translation is as long as the contract
 
 
-def _send(prompt, docs, system, client):
+def _send(prompt, docs, system, client, max_tokens=16000):
     """docs is [(title, data, contract name, offset of data in that contract)]."""
     import anthropic
 
@@ -47,7 +48,7 @@ def _send(prompt, docs, system, client):
     content.append({"type": "text", "text": prompt})
     try:
         with client.beta.messages.stream(
-            model=MODEL, max_tokens=16000, system=system,
+            model=MODEL, max_tokens=max_tokens, system=system,
             output_config={"effort": "medium"},
             betas=["server-side-fallback-2026-07-01"], fallbacks="default",
             messages=[{"role": "user", "content": content}],

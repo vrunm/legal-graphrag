@@ -36,6 +36,13 @@ def test_edits_replace_and_insert():
     assert "".join(old for old, _ in pieces) == OLD
 
 
+def test_two_edits_on_one_passage_are_both_kept():
+    edits = {}
+    for wording in ("First.", "Second."):
+        workspace.add_edit(edits, (0, 8), wording)
+    assert "".join(new for _, new in workspace.apply_edits(OLD, edits)).startswith("First.\n\nSecond.")
+
+
 def test_key_terms_and_search_across_contracts():
     terms = workspace.key_terms(OLD)
     assert terms["Amounts"] == ["$5,000"] and terms["Dates"] == ["1 March 2026"]
@@ -76,4 +83,4 @@ def test_citations_from_several_contracts_point_at_the_right_one():
     assert found["source"] == "b" and found["verified"]
     message.content = []
     llm.write("Summarise", [("a", OLD)], client)
-    assert sent["system"] == llm.WRITE_SYSTEM and sent["messages"][0]["content"][0]["source"]["data"] == OLD
+    assert sent["max_tokens"] == 64000 and sent["system"] == llm.WRITE_SYSTEM and sent["messages"][0]["content"][0]["source"]["data"] == OLD

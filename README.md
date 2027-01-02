@@ -52,7 +52,7 @@ set in [`playbook.json`](playbook.json), so you can adapt them to your own posit
 ### Compare and redline
 Compare two versions word by word and download the result as Word tracked changes. Replace a flagged passage, or
 add a missing clause, using the sample wording in `playbook.json`. **That wording is generic and no lawyer has
-reviewed it.**
+reviewed it.** The Word file is rebuilt from plain text, so the original formatting is lost.
 
 ### Summarise, draft and translate
 With an API key, Claude can work on the whole of one contract. Citations are checked against the text. The output

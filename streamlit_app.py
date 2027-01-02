@@ -275,7 +275,7 @@ with compare_tab:
         if f["spans"]:
             for n, (a, b) in enumerate(f["spans"], 1):
                 options[f"Replace {TITLE[f['clause']]}, passage {n}"] = ((a, b), f["clause"])
-        else:
+        elif clauses.RULES[f["clause"]]["when"] == "missing":  # adding the others would add the risk itself
             end = len(doc["text"])
             options[f"Add {TITLE[f['clause']]}"] = ((end, end), f["clause"])
     chosen = st.multiselect("Edits", list(options), key=f"edits-{current}")
@@ -283,9 +283,7 @@ with compare_tab:
     for label in chosen:
         span, clause = options[label]
         wording = st.text_area(label, clauses.RULES[clause]["preferred"], key=f"wording-{current}-{label}")
-        if span[0] == span[1]:
-            wording = edits.get(span, "") + "\n\n" + wording
-        edits[span] = wording
+        workspace.add_edit(edits, span, wording)
         if span[0] != span[1]:
             with st.expander("Current wording"):
                 st.text(doc["text"][span[0]:span[1]])
@@ -313,6 +311,8 @@ with draft_tab:
         result = st.session_state.draft[1]
         show_answer(result)
         written_text = "".join(p["text"] for p in result["parts"])
+        if result["truncated"]:
+            written_text += "\n\n[CUT OFF: this output is incomplete.]"
         st.download_button("Download (Word)", lambda: workspace.text_docx("Draft", written_text), "draft.docx")
 
 with graph_tab:
