@@ -54,6 +54,8 @@ Compare two versions word by word and download the result as Word tracked change
 add a missing clause, using the sample wording in `playbook.json`. **That wording is generic and no lawyer has
 reviewed it.** The Word file is rebuilt from plain text, so the original formatting is lost.
 
+![Compare view showing a changed fee in a sample contract and an edited copy of it](docs/images/compare.png)
+
 ### Summarise, draft and translate
 With an API key, Claude can work on the whole of one contract. Citations are checked against the text. The output
 can be wrong, including translations.
